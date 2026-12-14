@@ -1,0 +1,82 @@
+[package]
+name = "samava"
+version = "1.0.0"
+edition = "2021"
+authors = ["SAMYARBAHRAMI"]
+description = "Samava (legacy Windows 7/8 build) — a lightweight, fully offline native music player with a 5-band EQ, bass, stereo width, reverb and Auto EQ. Your music. Your sound. Offline. Donate: https://daramet.com/SAMYARBAHRAMI"
+homepage = "https://github.com/SAMYARBAHRAMI/SAMAVA"
+repository = "https://github.com/SAMYARBAHRAMI/SAMAVA"
+license = "MIT"
+rust-version = "1.77"
+
+[[bin]]
+name = "Samava"
+path = "src/main.rs"
+
+[dependencies]
+# Legacy baseline for Windows 7 SP1 / 8 / 8.1: older eframe/winit and rodio
+# that do not import Windows 10-only APIs. Build with Rust 1.77.2 (the last
+# toolchain whose std supports Windows 7). OpenGL (glow) renderer, no WebView.
+eframe = { version = "=0.27.2", default-features = false, features = ["glow"] }
+rodio = { version = "=0.20.1", default-features = false, features = [
+    "symphonia-mp3",
+    "symphonia-wav",
+    "symphonia-flac",
+    "symphonia-vorbis",
+    "symphonia-isomp4",
+    "symphonia-aac",
+    "symphonia-alac",
+    "symphonia-aiff",
+    "flac",
+    "vorbis",
+    "wav",
+] }
+# Direct Symphonia use for metadata/duration probing (rodio 0.20
+# duration bug) and cover art. "all" matches the main build's shipped
+# set exactly (aac/adpcm/alac/flac/mp1/mp2/mp3/pcm/vorbis +
+# caf/isomp4/mkv/ogg/aiff/wav); feature unification also enables
+# those formats in rodio 0.20's generic Decoder::new, so the legacy
+# build plays the same formats as the main build.
+symphonia = { version = "0.5", default-features = false, features = ["all"] }
+rfd = "=0.14.1"
+rustfft = "6.2"
+# "rc" only enables Serialize/Deserialize for Arc<str> (shared
+# title/artist labels, as in the main build); it adds no dependency.
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = "1.0"
+directories = "5.0"
+walkdir = "2.5"
+# No `rand`: shuffle + playlist-id suffixes use the tiny PRNG in
+# core.rs (splitmix/xorshift), dropping rand+rand_chacha+getrandom.
+# Cover art decode only (JPEG/PNG). `image` 0.24 is already in the tree
+# via eframe 0.27; enabling jpeg adds the pure-Rust jpeg-decoder.
+image = { version = "0.24", default-features = false, features = ["jpeg", "png"] }
+unicode-normalization = "0.1"
+arabic_reshaper = "0.4"
+unicode-bidi = "0.3"
+
+# OS media session (see src/media_session.rs, docs/MEDIA_SESSION.md).
+# Both crates are already in the tree, so these add no new packages:
+# zbus 4 is linked on Linux via rfd 0.14 -> ashpd (xdg-portal file
+# dialog); raw-window-handle comes via eframe and is only needed to
+# hand SMTC our HWND. Windows SMTC itself is hand-written FFI with a
+# dynamically loaded combase.dll, so Windows 7 (no combase/SMTC)
+# still starts and keeps the foreground media-key polling fallback.
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "4", default-features = false, features = ["async-io"] }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+
+# Unconditional (not cfg(windows)): build.rs runs on the host and needs
+# winresource available when cross-compiling to Windows from Linux/macOS.
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+strip = true
+debug = false
+# panic = "unwind" (default) on purpose: a decoder hiccup must never abort the app.
