@@ -1,0 +1,37 @@
+[Desktop Entry]
+# Samava desktop entry. The file name, Icon= value and the app's
+# Wayland app_id / MPRIS DesktopEntry are all the same reverse-DNS
+# id (io.github.samyarbahrami.samava, APP_ID in src/main.rs) so the
+# compositor, dock and media widgets match the window to this entry
+# and its hicolor icons. See docs/LINUX_PACKAGING.md.
+Type=Application
+Version=1.5
+Name=Samava
+Name[fa]=ساماوا
+GenericName=Music Player
+GenericName[fa]=پخش‌کنندهٔ موسیقی
+Comment=Your music. Your sound. Offline. Lightweight offline music player with EQ and Auto EQ
+Comment[fa]=موسیقی تو، صدای تو، آفلاین — پخش‌کنندهٔ موسیقی سبک و کاملاً آفلاین با اکولایزر و Auto EQ
+# %F: files/folders/playlists opened from the file manager are
+# added to the library and played (parse_cli_args in src/main.rs).
+Exec=Samava %F
+TryExec=Samava
+Icon=io.github.samyarbahrami.samava
+Terminal=false
+Categories=AudioVideo;Audio;Player;Music;
+Keywords=music;player;audio;mp3;flac;playlist;equalizer;eq;offline;
+Keywords[fa]=موسیقی;پخش‌کننده;آهنگ;لیست پخش;اکولایزر;آفلاین;
+# Exactly the formats the desktop decoder plays (AUDIO_EXTENSIONS in
+# src/main.rs) plus M3U playlists and inode/directory, so a music
+# folder can be opened with Samava from the file manager (the CLI
+# import walks it recursively). Deliberately no video/* types:
+# Samava plays the audio track of MKV/WebM/MP4 files, but claiming
+# video types would offer it as a video player. No Opus/WMA either:
+# the desktop decoder cannot play them.
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;application/ogg;audio/mp4;audio/aac;audio/x-wav;audio/vnd.wave;audio/x-aiff;audio/x-caf;audio/x-matroska;audio/webm;audio/x-mpegurl;application/vnd.apple.mpegurl;inode/directory;
+StartupNotify=true
+# X11 window class (Wayland uses the app_id above). The binary is
+# named Samava, so winit's default WM_CLASS is Samava.
+StartupWMClass=Samava
+# No D-Bus activation service is shipped; launching is Exec= only.
+DBusActivatable=false

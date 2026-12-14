@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- AppStream metadata for Samava (GNOME Software / KDE Discover /
+     Flathub). The id, launchable and icon all match the .desktop
+     file basename and the app's Wayland app_id. Screenshot URLs
+     point at the public repository and resolve once it is pushed;
+     see docs/LINUX_PACKAGING.md. Nothing is published yet. -->
+<component type="desktop-application">
+  <id>io.github.samyarbahrami.samava</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Samava</name>
+  <name xml:lang="fa">ساماوا</name>
+  <summary>Your music. Your sound. Offline.</summary>
+  <summary xml:lang="fa">موسیقی تو، صدای تو، آفلاین</summary>
+  <developer id="io.github.samyarbahrami">
+    <name>Samyar Bahrami</name>
+  </developer>
+  <description>
+    <p>
+      Samava is a lightweight, fully offline native music player with a
+      software sound studio: five-band EQ, bass, stereo width, reverb and
+      adaptive Auto EQ with automatic Spatial Sound. There are no accounts
+      and no telemetry, and the app itself makes no network connections
+      (the optional GitHub/Donate buttons only open your browser when
+      clicked) — your library, playlists and settings stay on your computer.
+    </p>
+    <p>
+      Play MP3, FLAC, WAV, OGG/Vorbis, AAC/M4A, AIFF, CAF and the audio
+      tracks of MKV/WebM files (desktop does not play Opus or WMA),
+      organise them with search, favorites and
+      playlists that are always visible, and control playback from your
+      desktop's media widget or media keys (MPRIS). The interface is
+      available in English and Persian.
+    </p>
+    <p xml:lang="fa">
+      ساماوا یک پخش‌کنندهٔ موسیقی سبک و کاملاً آفلاین است با اکولایزر
+      پنج‌باندی، بیس، پهنای استریو، ریورب و Auto EQ هوشمند. بدون حساب
+      کاربری، بدون ردیابی و بدون اتصال به شبکه — موسیقی و لیست‌های پخش
+      شما روی کامپیوتر خودتان می‌ماند.
+    </p>
+  </description>
+  <launchable type="desktop-id">io.github.samyarbahrami.samava.desktop</launchable>
+  <icon type="stock">io.github.samyarbahrami.samava</icon>
+  <provides>
+    <binary>Samava</binary>
+  </provides>
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Player</category>
+    <category>Music</category>
+  </categories>
+  <keywords>
+    <keyword>music</keyword>
+    <keyword>player</keyword>
+    <keyword>audio</keyword>
+    <keyword>playlist</keyword>
+    <keyword>equalizer</keyword>
+    <keyword>offline</keyword>
+    <keyword xml:lang="fa">موسیقی</keyword>
+    <keyword xml:lang="fa">پخش‌کننده</keyword>
+  </keywords>
+  <url type="homepage">https://github.com/SAMYARBAHRAMI/SAMAVA</url>
+  <url type="bugtracker">https://github.com/SAMYARBAHRAMI/SAMAVA/issues</url>
+  <url type="vcs-browser">https://github.com/SAMYARBAHRAMI/SAMAVA</url>
+  <url type="donation">https://daramet.com/SAMYARBAHRAMI</url>
+  <screenshots>
+    <screenshot type="default">
+      <caption>Library, Now Playing and Sound Studio</caption>
+      <image width="1320" height="860">https://raw.githubusercontent.com/SAMYARBAHRAMI/SAMAVA/main/docs/screenshots/samava-desktop-en.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Persian interface (RTL)</caption>
+      <image width="1320" height="860">https://raw.githubusercontent.com/SAMYARBAHRAMI/SAMAVA/main/docs/screenshots/samava-desktop-fa.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Open playlist</caption>
+      <image width="1320" height="860">https://raw.githubusercontent.com/SAMYARBAHRAMI/SAMAVA/main/docs/screenshots/samava-desktop-playlist.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Sound Studio with Auto EQ</caption>
+      <image width="1500" height="940">https://raw.githubusercontent.com/SAMYARBAHRAMI/SAMAVA/main/docs/screenshots/samava-desktop-sound-studio.png</image>
+    </screenshot>
+  </screenshots>
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+  <!-- Brand colours sampled from the icon tile gradient, for
+       software-centre accent theming. -->
+  <branding>
+    <color type="primary" scheme_preference="light">#2e254f</color>
+    <color type="primary" scheme_preference="dark">#151226</color>
+  </branding>
+  <!-- No objectionable content: Samava only plays the user's own files. -->
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <!-- No date until 1.0.0 is actually published; add date="YYYY-MM-DD"
+         at release time (see docs/LINUX_PACKAGING.md). -->
+    <release version="1.0.0">
+      <description>
+        <p>First public release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

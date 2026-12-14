@@ -1,0 +1,40 @@
+# F-Droid (fdroiddata) metadata draft for Samava.
+# To submit: copy this file into a fork of fdroiddata as
+# metadata/io.github.samyarbahrami.samava.yml and open a merge request.
+# Listing text/icon/screenshots are read from the app repo's
+# fastlane/metadata/android/ (en-US + fa-IR), so Summary/Description are
+# intentionally not duplicated here.
+# TODO before submitting: replace the commit hash below with the real
+# v1.0.0 tag commit once the repository is pushed and tagged.
+Categories:
+  - Multimedia
+License: MIT
+AuthorName: Samyar Bahrami
+SourceCode: https://github.com/SAMYARBAHRAMI/SAMAVA
+IssueTracker: https://github.com/SAMYARBAHRAMI/SAMAVA/issues
+Changelog: https://github.com/SAMYARBAHRAMI/SAMAVA/blob/main/CHANGELOG.md
+Donate:
+  - https://daramet.com/SAMYARBAHRAMI
+
+AutoName: Samava
+
+RepoType: git
+Repo: https://github.com/SAMYARBAHRAMI/SAMAVA.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 10000
+    commit: TODO-REPLACE-WITH-v1.0.0-TAG-COMMIT
+    subdir: android/app
+    gradle:
+      - yes
+
+# Pure Kotlin + framework APIs, zero third-party dependencies, no native
+# code, no INTERNET permission, no proprietary blobs: nothing to strip.
+# AntiFeatures: none (no ads, no tracking, no non-free dependencies,
+# no upstream non-free assets; GitHub/Donate buttons are just browser
+# links, nothing is locked behind donating).
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 10000

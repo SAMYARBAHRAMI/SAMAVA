@@ -1,0 +1,23 @@
+# Samava binary asset, base64-encoded so the source tree is
+# plain UTF-8 text. Do not edit by hand; regenerate with:
+#   python3 scripts/decode-assets.py --encode
+# Restore the original with:
+#   python3 scripts/decode-assets.py
+# Original: packaging/linux/share/icons/hicolor/16x16/apps/io.github.samyarbahrami.samava.png
+# Bytes: 829
+# SHA-256: da366ff4e49b171842e2219e06457404adc92108d35fa6a863074a96019cdb33
+iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAADBElEQVR42kWSS2hcdRTGf+feOw8n
+mWYmZPKYNI/m0UiMlRBTrbEBa8GFVlMQFBFcCNp1QRfFYqFQN4o7qSLozk3FIviiqChokaZUlKqJ
+TVobkpqMSUjMPO//nuNikrg88D34vu8IwEjfEyfEk1NqmjczD0zAADAzzBTD6oegGEuRunM3Fr47
+L8P9j7/ke8G7pg41rWMEDMO5EMzw/QDDUI3Q0OEn4mAQufBlP5cd/AIspeqs7gyhq+JcSFO6mXgs
+webWOqqOWCxOqiNL8c4/Kr5gwoMBaE7VqJOF0NVozrTx/NSrZJra8T2PreI6H3x8loX5Pzj42rNE
+YehNv3mBWrGc88zU6jkNBEqVTR6bfIH23D5Ov/U0b7zzIqXKJt0dd6OBUvhlnrlPLxNWqiCY35Lp
+O7NdEAiEYZX2XC/j902SjDdSc2U++/pD5m7/TGM6w/K1G2zc+hsv8ABEhnoetR2B7d4pljeZGDvG
+5ANT5Fv7CXx476MzXPvtG5LJhnrZUX0Z2d99ZJtaj6EaMbhvlDsrN5mZnyaZbODsyQvEgxSn3z5O
+Y6oJ1QjbxgdGfTowRIRKrchDY09yaPQoFy+9Ty2s0J0f4NvLF3dNdv7CMGSga9J21EQE1QiAw+NT
+7O8exU/EuD7zI99f+eT/x9qNbEj/3sNmKCIekXOYRqgpFVfirtYm1ucWSTSkSPhJzAw/EYCxG8PP
+pLteF0Eq1SLiCXsnRsj253GFModeeQ4/9NhaXiU71EW6vZn1v5ZwhHiej5laACZOHX2t95A52kt8
+sInUSpJ7vXGWtgr0PjVOJz34w2lcp5HpyVO6sszC2iwC4oEVXFSzh+8/rrmObkJXI9CAluY8qkrp
+3w1GhibIJFqIfKVn9ACPjD+jqs7UrODvaezc8P3YsT/nrkotUSPVlsXKjtXfb+ENp/AJ+PXzS9Sy
+ERbA7Fc/cPWnL0VRMaKTAtDVPnZCNToVlqv5tgMDnpcMZHH6On1HDrI2e5u1hUX25FsRE1u/uaix
+dHJJ4NzK6sz5/wDqSaLaw8aOEgAAAABJRU5ErkJggg==
