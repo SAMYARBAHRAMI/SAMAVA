@@ -51,6 +51,22 @@ SKIP_DIRS = {
 
 HEADER_PREFIX = "#"
 
+# Scripts the workflows execute directly (./gradlew, install.sh, ...).
+# The initial publish went through a text-only snapshot API that does
+# not preserve file modes, so these arrived in the repo as 100644 and
+# CI failed with exit code 126 (Permission denied). Every workflow
+# runs this decoder before building, so restore the executable bit
+# here; on a normal git clone with modes intact this is a no-op.
+EXECUTABLES = [
+    "android/gradlew",
+    "android/run-unit-tests.sh",
+    "legacy/check-win7-imports.py",
+    "packaging/appimage/build-appimage.sh",
+    "packaging/linux/install.sh",
+    "scripts/check-linux-packaging.py",
+    "scripts/decode-assets.py",
+]
+
 
 def sha256_hex(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -177,6 +193,11 @@ def decode_all(root: Path, check_only: bool) -> int:
         print(f"decode-assets: FAILED with {len(errors)} error(s).",
               file=sys.stderr)
         return 1
+    if not check_only and os.name == "posix":
+        for rel in EXECUTABLES:
+            script = root / rel
+            if script.is_file():
+                script.chmod(script.stat().st_mode | 0o111)
     verb = "verified" if check_only else "decoded"
     print(
         f"decode-assets: {verb} {len(b64_files)} asset(s), "
