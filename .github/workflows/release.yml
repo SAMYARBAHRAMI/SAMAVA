@@ -1,0 +1,552 @@
+name: Build Samava
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.artifact }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      HAS_SIGNPATH: ${{ secrets.SIGNPATH_API_TOKEN != '' }}
+      HAS_APPLE_CERT: ${{ secrets.APPLE_CERTIFICATE_BASE64 != '' && secrets.APPLE_CERTIFICATE_PASSWORD != '' && secrets.APPLE_SIGNING_IDENTITY != '' && secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '' }}
+      HAS_ANY_APPLE: ${{ secrets.APPLE_CERTIFICATE_BASE64 != '' || secrets.APPLE_CERTIFICATE_PASSWORD != '' || secrets.APPLE_SIGNING_IDENTITY != '' || secrets.APPLE_ID != '' || secrets.APPLE_TEAM_ID != '' || secrets.APPLE_APP_PASSWORD != '' }}
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            target: x86_64-pc-windows-msvc
+            artifact: Samava-1.0.0-windows-x64
+            archive: Samava-1.0.0-windows-x64.zip
+            binary: target/x86_64-pc-windows-msvc/release/Samava.exe
+          - os: macos-15
+            target: aarch64-apple-darwin
+            artifact: Samava-1.0.0-macos-arm64
+            archive: Samava-1.0.0-macos-arm64.zip
+            binary: target/aarch64-apple-darwin/release/Samava
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+            artifact: Samava-1.0.0-macos-x64
+            archive: Samava-1.0.0-macos-x64.zip
+            binary: target/x86_64-apple-darwin/release/Samava
+          # ubuntu-22.04 on purpose: glibc 2.35 floor for the shipped
+          # binary. GitHub deprecated this label 2026-09-17 and retires
+          # it 2027-04-17 (brownouts from 2027-03-23); before then move
+          # this job into an ubuntu:22.04 container on a newer runner
+          # or raise the documented floor. See docs/RELEASE_CHECKLIST.md.
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            artifact: Samava-1.0.0-linux-x64
+            archive: Samava-1.0.0-linux-x64.tar.gz
+            binary: target/x86_64-unknown-linux-gnu/release/Samava
+    steps:
+      # Archive names below hardcode 1.0.0; refuse a mismatched tag
+      # instead of publishing misnamed 1.0.0 archives.
+      - name: Check tag matches version 1.0.0
+        if: github.ref_type == 'tag' && github.ref_name != 'v1.0.0'
+        run: |
+          echo "::error::Tag ${{ github.ref_name }} does not match the hardcoded 1.0.0 archive names; update the workflows/Cargo.toml/Android versionName first."
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Binary assets (icons, font, screenshots, gradle-wrapper.jar,
+      # test fixtures) are stored as UTF-8 *.b64 text; restore the
+      # originals before anything builds. Idempotent + SHA-256
+      # verified; see scripts/decode-assets.py. The python3 probe
+      # falls back to `python` on Windows runners.
+      - name: Decode binary assets (.b64)
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+            python3 scripts/decode-assets.py
+          else
+            python scripts/decode-assets.py
+          fi
+      # Partial signing secrets must not silently fall back to an
+      # unsigned/ad-hoc build that looks like a signed release.
+      - name: Warn on partial Apple signing secrets
+        if: runner.os == 'macOS' && env.HAS_ANY_APPLE == 'true' && env.HAS_APPLE_CERT != 'true'
+        run: echo "::warning::Some but not all APPLE_* secrets are set; this macOS build will be ad-hoc signed only. See docs/SIGNING.md."
+      - name: Check SignPath variables are set
+        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
+        shell: bash
+        env:
+          SP_ORG: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          SP_PROJECT: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          SP_POLICY: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+        run: |
+          if [ -z "$SP_ORG" ] || [ -z "$SP_PROJECT" ] || [ -z "$SP_POLICY" ]; then
+            echo "::error::SIGNPATH_API_TOKEN is set but SIGNPATH_ORGANIZATION_ID / SIGNPATH_PROJECT_SLUG / SIGNPATH_SIGNING_POLICY_SLUG vars are not all set. See docs/SIGNING.md."
+            exit 1
+          fi
+      - name: Install Linux system libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      # Static CRT on Windows so Samava.exe needs no VC++ redistributable
+      # (README promises no extra runtime installs).
+      - name: Test
+        env:
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: cargo test --release --locked --target ${{ matrix.target }}
+      - name: Build
+        env:
+          RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
+        run: cargo build --release --locked --target ${{ matrix.target }}
+      - name: Stage package contents
+        shell: bash
+        run: |
+          mkdir -p dist pkg
+          cp README.md LICENSE CHANGELOG.md THIRD_PARTY_LICENSES.md pkg/
+          cp assets/Vazirmatn-LICENSE.txt pkg/
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: bash
+        run: cp "${{ matrix.binary }}" pkg/
+      - name: Archive (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Compress-Archive -Path pkg/* -DestinationPath "dist/${{ matrix.archive }}"
+      # Windows code signing via SignPath Foundation (free for OSS).
+      # Activates only when SIGNPATH_API_TOKEN secret exists; see
+      # docs/SIGNING.md. Until then builds are unsigned.
+      - name: Upload unsigned Windows artifact for signing
+        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
+        id: unsigned-win
+        uses: actions/upload-artifact@v7
+        with:
+          name: Samava-windows-unsigned
+          path: pkg/Samava.exe
+          if-no-files-found: error
+      - name: Sign Windows executable (SignPath)
+        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          github-artifact-id: ${{ steps.unsigned-win.outputs.artifact-id }}
+          wait-for-completion: true
+          output-artifact-directory: signed
+      - name: Replace exe with signed build and re-archive
+        if: runner.os == 'Windows' && env.HAS_SIGNPATH == 'true'
+        shell: pwsh
+        run: |
+          $sig = Get-AuthenticodeSignature signed/Samava.exe
+          if ($sig.Status -ne 'Valid') {
+            throw "SignPath-signed Samava.exe signature status: $($sig.Status)"
+          }
+          Copy-Item signed/Samava.exe pkg/Samava.exe -Force
+          Compress-Archive -Path pkg/* -DestinationPath "dist/${{ matrix.archive }}" -Force
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          cp "${{ matrix.binary }}" pkg/
+          # Desktop entry + hicolor icons + AppStream metainfo and
+          # the installer that puts them (and the binary) under a
+          # prefix, so Samava appears in the launcher with its icon
+          # and opens audio files from the file manager. The share/
+          # tree mirrors /usr/share; see docs/LINUX_PACKAGING.md.
+          cp -r packaging/linux/share pkg/share
+          cp packaging/linux/install.sh pkg/
+          chmod +x pkg/install.sh
+          python3 scripts/check-linux-packaging.py
+          # glibc floor guard: the README promises glibc 2.35+ (the
+          # ubuntu-22.04 runner above). If the runner label or image
+          # ever moves, fail here instead of silently shipping a
+          # binary that will not start on Ubuntu 22.04 / Debian 12.
+          max_glibc=$(objdump -T "${{ matrix.binary }}" \
+            | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sed 's/GLIBC_//' \
+            | sort -V | tail -n 1)
+          echo "highest GLIBC symbol version: $max_glibc (floor: 2.35)"
+          if [ -z "$max_glibc" ] || \
+              [ "$(printf '%s\n2.35\n' "$max_glibc" | sort -V | tail -n 1)" != "2.35" ]; then
+            echo "::error::Linux binary needs glibc $max_glibc, above the documented 2.35 floor"
+            exit 1
+          fi
+          # Installer smoke test against the exact tarball layout:
+          # staged install must produce the binary, a launcher entry
+          # naming it by absolute path (Exec=Samava would hide the
+          # entry wherever ~/.local/bin is not on the session PATH),
+          # metainfo and icons, and uninstall must remove them.
+          stage="$RUNNER_TEMP/samava-linux-stage"
+          rm -rf "$stage"
+          pkg/install.sh --destdir "$stage" --prefix /usr
+          test -x "$stage/usr/bin/Samava"
+          grep -qx 'Exec="/usr/bin/Samava" %F' \
+            "$stage/usr/share/applications/io.github.samyarbahrami.samava.desktop"
+          grep -qx 'TryExec=/usr/bin/Samava' \
+            "$stage/usr/share/applications/io.github.samyarbahrami.samava.desktop"
+          test -f "$stage/usr/share/metainfo/io.github.samyarbahrami.samava.metainfo.xml"
+          test -f "$stage/usr/share/icons/hicolor/512x512/apps/io.github.samyarbahrami.samava.png"
+          pkg/install.sh --destdir "$stage" --prefix /usr --uninstall
+          test ! -e "$stage/usr/bin/Samava"
+          test ! -e "$stage/usr/share/applications/io.github.samyarbahrami.samava.desktop"
+          tar -czf "dist/${{ matrix.archive }}" -C pkg .
+      - name: Package (macOS app bundle)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          APP="pkg/Samava.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "${{ matrix.binary }}" "$APP/Contents/MacOS/Samava"
+          chmod +x "$APP/Contents/MacOS/Samava"
+          # Build the .icns from the checked-in iconset (generated from
+          # the 1024px master by scripts/generate-icons.py, artwork on
+          # Apple's 824px grid). Fail loudly rather than ship an app
+          # bundle whose Info.plist points at a missing icon.
+          iconutil -c icns assets/macos/Samava.iconset \
+            -o "$APP/Contents/Resources/Samava.icns"
+          test -s "$APP/Contents/Resources/Samava.icns"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Samava</string>
+            <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+            <key>CFBundleDevelopmentRegion</key><string>en</string>
+            <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
+            <key>NSHumanReadableCopyright</key><string>Copyright (c) 2026 Samyar Bahrami. MIT licensed.</string>
+            <key>CFBundleDisplayName</key><string>Samava</string>
+            <key>CFBundleIdentifier</key><string>io.github.samyarbahrami.samava</string>
+            <key>CFBundleVersion</key><string>1.0.0</string>
+            <key>CFBundleShortVersionString</key><string>1.0.0</string>
+            <key>CFBundleExecutable</key><string>Samava</string>
+            <key>CFBundleIconFile</key><string>Samava</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          # Ad-hoc signature: Apple Silicon refuses unsigned native code,
+          # and a valid ad-hoc signature lets Gatekeeper's Open Anyway
+          # flow work. Replaced by Developer ID signing when secrets exist.
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          # Bundle verification. LSMinimumSystemVersion in the plist
+          # is only a promise; LC_BUILD_VERSION minos is what dyld
+          # enforces, so check the binary really honours the 11.0
+          # deployment target (a dependency or SDK change could
+          # raise it silently and the app would not launch on
+          # macOS 11-14). Also pin the bundle id and the binary
+          # architecture to this matrix leg, so the Intel zip can
+          # never accidentally carry an arm64 binary or vice versa.
+          plutil -lint "$APP/Contents/Info.plist"
+          test "$(plutil -extract CFBundleIdentifier raw \
+            "$APP/Contents/Info.plist")" = "io.github.samyarbahrami.samava"
+          test "$(plutil -extract CFBundleExecutable raw \
+            "$APP/Contents/Info.plist")" = "Samava"
+          test "$(plutil -extract LSMinimumSystemVersion raw \
+            "$APP/Contents/Info.plist")" = "$MACOSX_DEPLOYMENT_TARGET"
+          case "${{ matrix.target }}" in
+            aarch64-*) want_arch=arm64 ;;
+            x86_64-*) want_arch=x86_64 ;;
+            *)
+              echo "::error::unexpected macOS target ${{ matrix.target }}"
+              exit 1
+              ;;
+          esac
+          test "$(lipo -archs "$APP/Contents/MacOS/Samava")" = "$want_arch"
+          minos=$(vtool -show-build "$APP/Contents/MacOS/Samava" \
+            | awk '/minos/ { print $2; exit }')
+          echo "LC_BUILD_VERSION minos: $minos (target: $MACOSX_DEPLOYMENT_TARGET)"
+          if [ -z "$minos" ] || ! awk -v minos="$minos" \
+              -v target="$MACOSX_DEPLOYMENT_TARGET" 'BEGIN {
+                split(minos, a, "."); split(target, b, ".")
+                exit (a[1] > b[1] || (a[1] == b[1] && a[2] > b[2]))
+              }'; then
+            echo "::error::binary minos $minos exceeds deployment target $MACOSX_DEPLOYMENT_TARGET"
+            exit 1
+          fi
+          # ditto preserves the bundle structure and executable bit;
+          # without --keepParent the zip root holds Samava.app + docs.
+          ditto -c -k pkg "dist/${{ matrix.archive }}"
+      # macOS Developer ID signing + notarization. Activates only
+      # when Apple secrets exist; see docs/SIGNING.md. Until then the
+      # bundle is ad-hoc signed only (Gatekeeper: Open Anyway, see README).
+      - name: Sign and notarize macOS bundle
+        if: runner.os == 'macOS' && env.HAS_APPLE_CERT == 'true'
+        env:
+          APPLE_CERTIFICATE_BASE64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/samava.keychain-db"
+          security create-keychain -p actions "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p actions "$KEYCHAIN"
+          echo "$APPLE_CERTIFICATE_BASE64" | base64 -d > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -P "$APPLE_CERTIFICATE_PASSWORD" \
+            -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          rm -f "$RUNNER_TEMP/cert.p12"
+          # Prepend our keychain; replacing the search list outright
+          # would drop the login keychain for later steps.
+          security list-keychain -d user -s "$KEYCHAIN" \
+            $(security list-keychain -d user | tr -d '"')
+          security set-key-partition-list -S apple-tool:,apple: -s -k actions "$KEYCHAIN" >/dev/null
+          codesign --force --deep --options runtime --timestamp \
+            --sign "$APPLE_SIGNING_IDENTITY" pkg/Samava.app
+          codesign --verify --deep --strict pkg/Samava.app
+          # Notarize a zip holding only the .app (the shipped archive
+          # also carries README/LICENSE docs, which do not belong in
+          # the notarization submission), then staple and re-archive.
+          ditto -c -k --keepParent pkg/Samava.app "$RUNNER_TEMP/Samava-notarize.zip"
+          xcrun notarytool submit "$RUNNER_TEMP/Samava-notarize.zip" \
+            --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" \
+            --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple pkg/Samava.app
+          xcrun stapler validate pkg/Samava.app
+          spctl --assess --type execute --verbose pkg/Samava.app
+          ditto -c -k pkg "dist/${{ matrix.archive }}"
+          security delete-keychain "$KEYCHAIN" || true
+      - name: Remove macOS signing keychain
+        if: always() && runner.os == 'macOS' && env.HAS_APPLE_CERT == 'true'
+        run: security delete-keychain "$RUNNER_TEMP/samava.keychain-db" || true
+      - name: Checksum archive
+        shell: bash
+        run: |
+          cd dist
+          if command -v sha256sum >/dev/null; then
+            sha256sum "${{ matrix.archive }}" > "${{ matrix.archive }}.sha256"
+          else
+            shasum -a 256 "${{ matrix.archive }}" > "${{ matrix.archive }}.sha256"
+          fi
+          cat "${{ matrix.archive }}.sha256"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          path: |
+            dist/${{ matrix.archive }}
+            dist/${{ matrix.archive }}.sha256
+
+  legacy-windows7-8:
+    name: Samava legacy (Windows 7/8)
+    # Host glibc is irrelevant (MinGW cross-build to Windows), so this
+    # job does not need the deprecated ubuntu-22.04 label.
+    # Deliberately NOT continue-on-error: the legacy zips are shipped
+    # release artifacts, so a legacy build failure must turn the
+    # workflow red instead of letting a release go out missing them
+    # (or with a stale copy) behind a green check.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      # Same version guard as the main job: without it a v1.0.1 tag
+      # would still upload misnamed 1.0.0 legacy archives.
+      - name: Check tag matches version 1.0.0
+        if: github.ref_type == 'tag' && github.ref_name != 'v1.0.0'
+        run: |
+          echo "::error::Tag ${{ github.ref_name }} does not match the hardcoded 1.0.0 archive names; update the workflows/Cargo.toml/Android versionName first."
+          exit 1
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Binary assets (icons, font, screenshots, gradle-wrapper.jar,
+      # test fixtures) are stored as UTF-8 *.b64 text; restore the
+      # originals before anything builds. Idempotent + SHA-256
+      # verified; see scripts/decode-assets.py. The python3 probe
+      # falls back to `python` on Windows runners.
+      - name: Decode binary assets (.b64)
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+            python3 scripts/decode-assets.py
+          else
+            python scripts/decode-assets.py
+          fi
+      - name: Check legacy sources are present
+        id: legacy
+        shell: bash
+        run: |
+          if [ -f legacy/Cargo.toml ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "present=false" >> "$GITHUB_OUTPUT"
+            echo "No legacy/ folder in this checkout; skipping legacy build."
+          fi
+      - name: Install MinGW cross-linkers
+        if: steps.legacy.outputs.present == 'true'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 zip
+      - name: Install Rust 1.77.2 (last toolchain supporting Windows 7)
+        if: steps.legacy.outputs.present == 'true'
+        uses: dtolnay/rust-toolchain@1.77.2
+        with:
+          targets: x86_64-pc-windows-gnu,i686-pc-windows-gnu
+      - name: Build legacy x64 and x86
+        if: steps.legacy.outputs.present == 'true'
+        working-directory: legacy
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          cargo build --release --locked --target x86_64-pc-windows-gnu
+          cargo build --release --locked --target i686-pc-windows-gnu
+      # The Windows test binaries cannot run on this Linux runner,
+      # but compiling+linking them for both targets catches test-only
+      # breakage (and 32-bit-only link errors) before release. The
+      # test logic itself runs on the host in ci.yml's legacy job.
+      - name: Compile legacy tests for x64 and x86
+        if: steps.legacy.outputs.present == 'true'
+        working-directory: legacy
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          cargo test --release --locked --no-run --target x86_64-pc-windows-gnu
+          cargo test --release --locked --no-run --target i686-pc-windows-gnu
+      # A dependency/toolchain bump could silently import a
+      # Windows 8/10-only API: the build would still pass here and
+      # only fail on a real Windows 7 PC. Fail the release instead.
+      - name: Check Windows 7 imports (x64 and x86)
+        if: steps.legacy.outputs.present == 'true'
+        run: |
+          python3 legacy/check-win7-imports.py --arch x64 \
+            legacy/target/x86_64-pc-windows-gnu/release/Samava.exe
+          python3 legacy/check-win7-imports.py --arch x86 \
+            legacy/target/i686-pc-windows-gnu/release/Samava.exe
+      - name: Package legacy builds
+        if: steps.legacy.outputs.present == 'true'
+        shell: bash
+        run: |
+          mkdir -p dist
+          for pair in "x86_64-pc-windows-gnu Samava-1.0.0-windows7-8-legacy-x64" \
+                      "i686-pc-windows-gnu Samava-1.0.0-windows7-8-legacy-x86"; do
+            set -- $pair
+            mkdir -p "pkg-$2"
+            cp "legacy/target/$1/release/Samava.exe" "pkg-$2/"
+            cp legacy/README.md legacy/CHANGELOG.md legacy/THIRD_PARTY_LICENSES.md LICENSE "pkg-$2/"
+            cp assets/Vazirmatn-LICENSE.txt "pkg-$2/"
+            (cd "pkg-$2" && zip -r "../dist/$2.zip" .)
+            (cd dist && sha256sum "$2.zip" > "$2.zip.sha256")
+          done
+          (cd dist && sha256sum *.zip > SHA256SUMS-legacy.txt && cat SHA256SUMS-legacy.txt)
+      - name: Upload legacy artifacts
+        if: steps.legacy.outputs.present == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: Samava-1.0.0-windows7-8-legacy
+          if-no-files-found: error
+          path: |
+            dist/*.zip
+            dist/*.zip.sha256
+            dist/SHA256SUMS-legacy.txt
+
+  # Android lives in its own workflow file, but is invoked here as a
+  # reusable workflow so a tag push builds every platform in this one
+  # run and `publish` below can `needs:` it and download its
+  # artifacts. (Cross-workflow `needs:` does not exist; polling a
+  # separate android.yml run for the same tag would be racy.)
+  # `secrets: inherit` is required or the SAMAVA_KEYSTORE_* secrets
+  # would not reach android.yml and it would silently fall back to
+  # debug signing even after the release key is configured.
+  android:
+    name: Android
+    uses: ./.github/workflows/android.yml
+    secrets: inherit
+
+  # Creates/updates the GitHub Release for the pushed tag with every
+  # platform artifact plus a combined SHA256SUMS.txt. Tag pushes only:
+  # a manual workflow_dispatch run builds artifacts but publishes
+  # nothing. The build jobs above already refuse any tag other than
+  # v1.0.0, and `needs:` means a failed/missing platform build blocks
+  # publication instead of shipping a partial release.
+  publish:
+    name: Publish GitHub Release
+    if: github.ref_type == 'tag'
+    needs: [build, legacy-windows7-8, android]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      # For `gh run download` of this run's artifacts below.
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Collect release files
+        run: |
+          mkdir -p dist artifacts
+          # All artifacts of this run (desktop matrix, legacy, and the
+          # reusable Android job). Flatten only the shipped files:
+          # per-archive .sha256 files and SHA256SUMS-*.txt partials are
+          # replaced by the combined SHA256SUMS.txt below, and the
+          # optional Samava-windows-unsigned signing artifact
+          # (Samava.exe) never matches the Samava-1.0.0-* pattern.
+          gh run download "$GITHUB_RUN_ID" --dir artifacts
+          find artifacts -type f -name 'Samava-1.0.0-*' \
+            ! -name '*.sha256' -exec cp {} dist/ \;
+          # Source zip from the tagged tree (committed files only, so
+          # no target/, keystores or local.properties can leak in).
+          git archive --format=zip --prefix=Samava-1.0.0/ \
+            -o dist/Samava-1.0.0-source.zip HEAD
+          # Refuse to publish a partial release: every expected file
+          # must be present (e.g. if legacy/ were missing, the legacy
+          # job would skip its upload and this check fails the run).
+          for f in \
+            Samava-1.0.0-windows-x64.zip \
+            Samava-1.0.0-windows7-8-legacy-x64.zip \
+            Samava-1.0.0-windows7-8-legacy-x86.zip \
+            Samava-1.0.0-linux-x64.tar.gz \
+            Samava-1.0.0-macos-arm64.zip \
+            Samava-1.0.0-macos-x64.zip \
+            Samava-1.0.0-android-universal.apk \
+            Samava-1.0.0-android-arm64.apk \
+            Samava-1.0.0-android.aab \
+            Samava-1.0.0-source.zip; do
+            if [ ! -s "dist/$f" ]; then
+              echo "::error::Missing or empty release file: $f"
+              ls -la dist
+              exit 1
+            fi
+          done
+          (cd dist && sha256sum Samava-1.0.0-* > SHA256SUMS.txt \
+            && sha256sum -c SHA256SUMS.txt && cat SHA256SUMS.txt)
+      - name: Create or update GitHub Release
+        run: |
+          # Idempotent so re-running this job (e.g. after a transient
+          # upload failure) updates the same release instead of
+          # failing on "release already exists".
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release edit "$GITHUB_REF_NAME" \
+              --title "Samava 1.0.0" \
+              --notes-file docs/RELEASE_NOTES.md
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --title "Samava 1.0.0" \
+              --notes-file docs/RELEASE_NOTES.md \
+              --verify-tag
+          fi
+          gh release view "$GITHUB_REF_NAME"
