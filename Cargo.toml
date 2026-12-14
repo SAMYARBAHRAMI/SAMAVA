@@ -1,0 +1,88 @@
+[package]
+name = "samava"
+version = "1.0.0"
+edition = "2021"
+authors = ["SAMYARBAHRAMI"]
+description = "Samava — a lightweight, fully offline native music player with a 5-band EQ, bass, stereo width, reverb and Auto EQ. Your music. Your sound. Offline. Donate: https://daramet.com/SAMYARBAHRAMI"
+repository = "https://github.com/SAMYARBAHRAMI/SAMAVA"
+license = "MIT"
+
+[[bin]]
+name = "Samava"
+path = "src/main.rs"
+
+[dependencies]
+# Native GUI (OpenGL via glow; no WebView / Electron / browser runtime).
+# Trimmed features: glow/OpenGL only (no wgpu) and no bundled default
+# fonts (embedded Vazirmatn is used), which keeps the binary and
+# resident memory noticeably smaller. "accesskit" stays ON: it is the
+# screen-reader bridge (NVDA/JAWS on Windows, VoiceOver on macOS,
+# Orca/AT-SPI on Linux) and without it the whole UI is invisible to
+# assistive technology. Only the web screen reader is left out.
+eframe = { version = "0.29", default-features = false, features = ["glow", "x11", "wayland", "accesskit"] }
+# Streaming audio decode (Symphonia) + output (cpal). Only the codecs we ship:
+# MP3, WAV/PCM+ADPCM, FLAC, OGG/Vorbis, AAC + ALAC in MP4/M4A, AIFF.
+rodio = { version = "0.21", default-features = false, features = [
+    "playback",
+    "symphonia-all",
+] }
+# Direct Symphonia use for metadata/duration probing (same version rodio
+# already pulls in, so no extra binary size). "all" audited 2026-12-13:
+# it is exactly the shipped set (aac/adpcm/alac/flac/mp1/mp2/mp3/pcm/
+# vorbis + caf/isomp4/mkv/ogg/aiff/wav) — no unused codec is compiled.
+symphonia = { version = "0.5", default-features = false, features = ["all"] }
+# Native file dialogs. Default features on purpose: xdg-portal (ashpd/
+# zbus) on Linux needs no system GTK and works on GNOME+KDE; the gtk3
+# alternative would add a hard system-library dependency. Windows/macOS
+# use the native dialogs either way.
+rfd = "0.15"
+# FFT for Auto EQ / spectrum (runs a few times per second, off the audio thread).
+rustfft = "6.2"
+# "rc" only enables Serialize/Deserialize for Arc<str> (shared
+# title/artist labels); it adds no dependency.
+serde = { version = "1.0", features = ["derive", "rc"] }
+serde_json = "1.0"
+directories = "5.0"
+walkdir = "2.5"
+# No `rand`: shuffle + playlist-id suffixes use the tiny PRNG in
+# core.rs (splitmix/xorshift), dropping rand+rand_chacha+getrandom.
+# Cover art decode only (JPEG/PNG, the formats embedded art actually
+# uses). `image`+`png` are already in the tree via eframe; enabling
+# jpeg adds the small pure-Rust zune-jpeg decoder and nothing else.
+image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+unicode-normalization = "0.1"
+# Persian/Arabic shaping + bidi for the EN/FA interface.
+arabic_reshaper = "0.4"
+unicode-bidi = "0.3"
+
+# OS media session (see src/media_session.rs, docs/MEDIA_SESSION.md).
+# Both crates are already in the tree, so these add no new packages:
+# zbus is linked on Linux via rfd -> ashpd (xdg-portal file dialog) with
+# exactly these features; raw-window-handle comes via eframe and is only
+# needed to hand SMTC our HWND. Windows SMTC itself is hand-written FFI
+# with a dynamically loaded combase.dll (Windows 7 legacy safety).
+[target.'cfg(target_os = "linux")'.dependencies]
+zbus = { version = "5", default-features = false, features = ["async-io", "blocking-api"] }
+
+[target.'cfg(windows)'.dependencies]
+raw-window-handle = "0.6"
+
+# Unconditional (not cfg(windows)): build.rs runs on the host and needs
+# winresource available when cross-compiling to Windows from Linux/macOS.
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+# "s" measured 2026-12-13 (docs/PERFORMANCE.md): Linux binary
+# 14.63 -> 11.06 MB (-24%, archive -25%) vs opt-level 3, while the
+# hot paths stay far under 1% of one core (full DSP chain
+# 188 -> 203 ns/frame, Auto EQ analysis 24.9 -> 30.9 us/update,
+# MP3 decode still >200x realtime). opt-level 2 saved only 3%.
+# Per-package overrides do not help: fat LTO re-optimises at the
+# final crate's level. Revisit if CPU headroom ever outranks size.
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+strip = true
+debug = false
+# panic = "unwind" (default) on purpose: a decoder hiccup must never abort the app.

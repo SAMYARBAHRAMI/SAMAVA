@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget: title/artist + prev/play-pause/next.
+     All sizes dp/sp (DPI-safe); the FA variant only flips layout
+     direction, which mirrors the row and text start automatically.
+     Vertical padding is 4dp (pass 28): 12dp + the 56dp play
+     button needed 80dp, so at the 64dp minimum resize height
+     (and the 72dp minimum) the button was clipped top/bottom;
+     gravity centres the row, so taller widgets look unchanged. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:layoutDirection="ltr"
+    android:background="@drawable/widget_background"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="4dp"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#EEEEF6"
+            android:textSize="16sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/widget_artist"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:textColor="#A0A3B8"
+            android:textSize="13sp" />
+    </LinearLayout>
+
+    <ImageButton
+        android:id="@+id/widget_prev"
+        android:contentDescription="@string/widget_previous"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_button"
+        android:padding="13dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_prev"
+        android:tint="#EEEEF6" />
+
+    <ImageButton
+        android:id="@+id/widget_play_pause"
+        android:contentDescription="@string/widget_play"
+        android:layout_width="56dp"
+        android:layout_height="56dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_button_accent"
+        android:padding="15dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_play"
+        android:tint="#000000" />
+
+    <ImageButton
+        android:id="@+id/widget_next"
+        android:contentDescription="@string/widget_next"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="6dp"
+        android:background="@drawable/widget_button"
+        android:padding="13dp"
+        android:scaleType="centerInside"
+        android:src="@drawable/ic_next"
+        android:tint="#EEEEF6" />
+</LinearLayout>

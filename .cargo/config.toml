@@ -1,0 +1,4 @@
+# Cross-compile to Windows from Linux (needs gcc-mingw-w64-x86-64).
+# Ignored when building natively on Windows with the MSVC toolchain.
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"

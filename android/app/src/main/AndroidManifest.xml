@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="io.github.samyarbahrami.samava">
+
+    <!-- Local library access: scoped media permission on API 33+,
+         legacy storage permission only up to API 32. SAF file picker
+         needs no permission at all. No INTERNET permission: Samava is
+         fully offline; the GitHub button opens the browser via intent. -->
+    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
+        android:maxSdkVersion="32" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- No MODIFY_AUDIO_SETTINGS: Sound Studio is Samava's own DSP
+         on the PCM stream (DspEngine), not device audiofx effects,
+         so it works identically on every phone and output. -->
+
+    <!-- allowBackup=false + dataExtractionRules: settings/playlists/
+         picked-track metadata must stay on-device (offline/private
+         by design) — no cloud backup and no device-to-device
+         transfer extraction on Android 12+ either.
+         usesCleartextTraffic=false: explicit even though there is
+         no INTERNET permission and no network code; nothing in the
+         app may ever speak cleartext HTTP. -->
+    <application
+        android:label="Samava"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.Samava"
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:usesCleartextTraffic="false"
+        android:supportsRtl="true">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|density|fontScale|keyboardHidden|uiMode"
+            android:resizeableActivity="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <!-- Foreground playback service + MediaSession: notification
+             controls, headset/media buttons (delivered to the
+             MediaSession callback), audio-focus handling, and pause on
+             ACTION_AUDIO_BECOMING_NOISY (headphone disconnect).
+             exported=false: notification PendingIntents and binding
+             carry this app's identity, so nothing external needs to
+             start the service — previously any app could send
+             PLAY_PAUSE/NEXT/STOP, and a legacy MEDIA_BUTTON intent
+             (which onStartCommand does not handle) would have left an
+             empty foreground notification behind. -->
+        <!-- Home-screen widget: exported because the launcher/host
+             sends APPWIDGET_UPDATE; AppWidgetProvider ignores every
+             other action, and transport taps go through this app's
+             own PendingIntents to the non-exported service. -->
+        <receiver
+            android:name=".SamavaWidget"
+            android:exported="true"
+            android:label="@string/widget_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_samava" />
+        </receiver>
+        <service
+            android:name=".PlaybackService"
+            android:exported="false"
+            android:foregroundServiceType="mediaPlayback" />
+    </application>
+</manifest>

@@ -1,0 +1,22 @@
+# Samava binary asset, base64-encoded so the source tree is
+# plain UTF-8 text. Do not edit by hand; regenerate with:
+#   python3 scripts/decode-assets.py --encode
+# Restore the original with:
+#   python3 scripts/decode-assets.py
+# Original: assets/macos/Samava.iconset/icon_16x16.png
+# Bytes: 757
+# SHA-256: 7e786f9fee2f52bf2969f6b269f52fc9a8a9bc1189ed784837b84c518b515cfa
+iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACvElEQVR42qWTTWyUVRSGn3vv931t
+aaftpBVaaCQUKymdRqKQyAIhcQUxkrAhISSsWGCMW40bF7pg56IuiHHjyriwCzWNiQ21iSFAjHWj
+OB1anf5MWzqUmTZlfr57z3FRKLjmTc7yPO9JzvvCC8o8GQXIDZ0/h8igEIxqMOCAgIiAiJrYafAy
+XyhOTjzdN/CJPX36F7u+1PFt7JILqgHVHWya1lFVoihBNeBTj3UWHxrjBxa5OM20OJjWjBs561zy
+aerrqYjXNDSl3tiSnmyfJEmLbFRXRFWktTcjje3t4EyUq3SEu4+2FmYjAEWGRIOoigGNQLn07od0
+d2bpaO+islXhixsfMHr1LDZx/o+xHwUjQwARgBcJkRELKk3foDfbz5k33+H6jWssLOfJHTlJW1eG
+f3/+jfrGFhi1IiHsAiAYVUuQQORi1soLfPPDGFcufEStsc3NW9/RDHUezS6hKFGSIASzCxAJGONQ
+lOCbdHf2kp+7y8TUVwwdOsbH733NyoN/KBR/pyVpffoVnrsAVAU0EMQTJy28f+Vz7t2/TaNZY7F0
+n4fVEtbYJ2YQCM8AIQggiApRFLO8OMtnY5cZHjyBMfD95JdsbKzQuqedIB6jz4IU7aTBK1iaaQ0j
+hv5jR1jLz1HsKbJ8+y/SzcdkB/qpLqyiMSRxGyJedwFqjPOSyr7ul+l56zCZXB9Hfz1O+nrCQG6Y
+2tQqLW/vozwzx+ZMifJmSVDjACyAM3GhmdbtyCsndWD0qA/q/cH9Ix5VH3e0+deGz3jXnvjBUyf8
+6KunNPUNa50twE7Y7Wj14Hyl0+cWS/lcpfzAdu3fawu37lizN7HVpTU7M/WTTbJ77J/jkzb/9x0H
+jK+u91yH4v/LdKDvjXO1cmUwe3jAPFwrms7ul3i8XsHbQGycpg2vUaZ1vly+N/FcGV9M/wH6zGfr
+3/JfkgAAAABJRU5ErkJggg==

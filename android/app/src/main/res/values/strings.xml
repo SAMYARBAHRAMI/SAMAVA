@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only strings the system itself renders (widget picker);
+         in-app EN/FA strings live in Models.kt Strings. -->
+    <string name="widget_label">Samava player</string>
+    <string name="widget_description">Play, pause and skip your music</string>
+    <!-- Default widget button labels, before the first update
+         replaces them with the in-app language/state. -->
+    <string name="widget_previous">Previous</string>
+    <string name="widget_play">Play</string>
+    <string name="widget_next">Next</string>
+</resources>

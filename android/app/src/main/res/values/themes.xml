@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark theme matching the programmatic UI palette exactly, so
+         dialogs, the sort spinner and system bars never flash a
+         different background. -->
+    <style name="Theme.Samava" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#0B0D18</item>
+        <item name="android:statusBarColor">#0B0D18</item>
+        <item name="android:navigationBarColor">#0B0D18</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:windowLightNavigationBar">false</item>
+        <item name="android:colorAccent">#A78BFA</item>
+        <item name="android:textColorPrimary">#EEEEF6</item>
+        <item name="android:textColorSecondary">#A0A3B8</item>
+        <item name="android:textColorHint">#A0A3B8</item>
+    </style>
+</resources>

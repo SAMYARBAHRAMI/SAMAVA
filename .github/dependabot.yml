@@ -1,0 +1,14 @@
+# Keep GitHub Actions versions moving (the workflows use major-version
+# tags, not full-SHA pins, so reviewed Dependabot PRs are the update
+# path; CI must pass before merging). Cargo/Gradle dependencies are
+# deliberately NOT auto-bumped here: the desktop crates and the
+# Windows 7 legacy baseline (legacy/Cargo.toml pins) need a human
+# compatibility check per bump, and the Android app has no
+# third-party dependencies to update.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5

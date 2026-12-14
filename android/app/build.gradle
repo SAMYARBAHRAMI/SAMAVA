@@ -1,0 +1,64 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+}
+
+// Signing keys are NEVER committed. Provide them via a local
+// keystore.properties (gitignored) or CI secrets:
+//   SAMAVA_KEYSTORE_PATH, SAMAVA_KEYSTORE_PASSWORD,
+//   SAMAVA_KEY_ALIAS, SAMAVA_KEY_PASSWORD
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file("keystore.properties")
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
+android {
+    namespace "io.github.samyarbahrami.samava"
+    compileSdk 35
+
+    defaultConfig {
+        applicationId "io.github.samyarbahrami.samava"
+        // Android 7.0 (API 24): widest practical reach. Pure Kotlin +
+        // framework MediaCodec + own DSP, no native libraries, so one
+        // universal APK runs on every ABI (arm64, armv7, x86_64, x86).
+        minSdk 24
+        targetSdk 35
+        versionCode 10000
+        versionName "1.0.0"
+    }
+
+    signingConfigs {
+        release {
+            def ksPath = System.getenv("SAMAVA_KEYSTORE_PATH") ?: keystoreProps["storeFile"]
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv("SAMAVA_KEYSTORE_PASSWORD") ?: keystoreProps["storePassword"]
+                keyAlias System.getenv("SAMAVA_KEY_ALIAS") ?: keystoreProps["keyAlias"]
+                keyPassword System.getenv("SAMAVA_KEY_PASSWORD") ?: keystoreProps["keyPassword"]
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            // Falls back to debug signing when no release key is provided;
+            // such builds are for sideload testing only, never for stores.
+            signingConfig signingConfigs.release.storeFile ? signingConfigs.release : signingConfigs.debug
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = "17" }
+}
+
+dependencies {
+    // No third-party dependencies at all (framework APIs + Kotlin stdlib):
+    // tiny universal APK, F-Droid / direct distribution friendly.
+}

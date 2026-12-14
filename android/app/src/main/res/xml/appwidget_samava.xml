@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- updatePeriodMillis=0: push-only updates from PlaybackService
+     state changes, no periodic wakeups (lightweight/offline). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_description"
+    android:initialLayout="@layout/widget_samava"
+    android:minWidth="240dp"
+    android:minHeight="72dp"
+    android:minResizeWidth="200dp"
+    android:minResizeHeight="64dp"
+    android:previewLayout="@layout/widget_samava"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

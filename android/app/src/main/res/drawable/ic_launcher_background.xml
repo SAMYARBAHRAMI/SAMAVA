@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Adaptive-icon background: Samava navy gradient (sampled from
+     assets/samava-1024.png). Paired with @drawable/ic_launcher_foreground. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:startColor="#2E254F"
+        android:endColor="#151226"
+        android:angle="315" />
+</shape>
