@@ -28,7 +28,7 @@ Keywords[fa]=موسیقی;پخش‌کننده;آهنگ;لیست پخش;اکول�
 # Samava plays the audio track of MKV/WebM/MP4 files, but claiming
 # video types would offer it as a video player. No Opus/WMA either:
 # the desktop decoder cannot play them.
-MimeType=audio/mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;application/ogg;audio/mp4;audio/aac;audio/x-wav;audio/vnd.wave;audio/x-aiff;audio/x-caf;audio/x-matroska;audio/webm;audio/x-mpegurl;application/vnd.apple.mpegurl;inode/directory;
+MimeType=audio/mpeg;audio/flac;audio/ogg;audio/x-vorbis+ogg;application/ogg;audio/mp4;audio/aac;audio/x-wav;audio/vnd.wave;audio/x-aiff;audio/x-caf;audio/x-matroska;audio/webm;audio/3gpp;audio/x-mpegurl;application/vnd.apple.mpegurl;inode/directory;
 StartupNotify=true
 # X11 window class (Wayland uses the app_id above). The binary is
 # named Samava, so winit's default WM_CLASS is Samava.
