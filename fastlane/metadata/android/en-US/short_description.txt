@@ -1,0 +1,1 @@
+Lightweight offline music player with Auto EQ and Spatial Sound. EN/FA.

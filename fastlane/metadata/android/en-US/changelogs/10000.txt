@@ -1,0 +1,6 @@
+First release of Samava 1.0.0 — a lightweight, fully offline music player.
+Auto EQ with automatic Spatial Sound, 5-band EQ, bass, width and reverb,
+clearly visible playlists, favorites, search, cover art, background
+playback with notification controls, home-screen widget, Up-next queue,
+and a full English/Persian interface.
+No accounts, no ads, no tracking.

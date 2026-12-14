@@ -1,0 +1,49 @@
+Samava (ساماوا) is a fast, lightweight, fully offline music player for the
+music already on your phone. Your music. Your sound. Offline.
+
+No accounts, no ads, no tracking, no streaming subscription — Samava never
+connects to the internet. It simply plays your local files, beautifully.
+
+Optional support / donate (nothing is locked): https://daramet.com/SAMYARBAHRAMI
+
+SOUND STUDIO
+• Auto EQ voicing + adaptive compression (Gentle / Balanced / Strong)
+• Automatic Spatial Sound while Auto EQ is on — made for headphones and
+  Bluetooth earbuds
+• 5-band equalizer (60 / 250 / 1k / 4k / 12k Hz)
+• Bass, stereo width and reverb controls
+• Uses your phone's audio effects, so the exact result varies by device
+  (the per-song analyzer and de-esser are desktop features)
+
+YOUR LIBRARY, CLEARLY ORGANIZED
+• Playlists always visible on the main screen — no hunting through menus
+• Favorites with one-tap hearts
+• Instant search across title, artist and album
+• Sort by title, artist, size or recently added
+• Create, rename and delete playlists; import/export .m3u playlists
+• Cover art in the player, notification and on the lock screen
+
+PLAYBACK
+• Background playback with notification and headset controls
+• Home-screen widget (previous / play-pause / next) and an Up-next queue
+• Shuffle and repeat, previous/next, seek
+• Pauses automatically when headphones disconnect
+• Remembers your playlists, favorites and settings on the device
+
+ENGLISH + PERSIAN
+• Full English and Persian (فارسی) interface with right-to-left layout —
+  switch any time with the EN/FA button
+
+PRIVATE BY DESIGN
+• Works 100% offline; the app has no internet permission at all
+• No data collection, no analytics, no ads
+• Your music files are never copied, moved or uploaded
+• Settings/playlists stay on the device, excluded from Android cloud
+  backup and device-to-device transfer
+
+Samava plays the audio formats your device supports, including MP3, FLAC,
+WAV, OGG/Vorbis, AAC/M4A and more. It is open source under the MIT license,
+and also available for Windows, macOS and Linux.
+
+Owner / source: Samyar Bahrami — https://github.com/SAMYARBAHRAMI
+Optional support (nothing is locked): https://daramet.com/SAMYARBAHRAMI
