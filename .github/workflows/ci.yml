@@ -1,0 +1,264 @@
+name: CI
+
+# Fast feedback on every push/PR. Release packaging stays in
+# release.yml / android.yml (tags + manual dispatch only), so a broken
+# commit is caught here instead of at release time.
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+# A newer push to the same branch/PR supersedes the old run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: cargo test (Linux)
+    # ubuntu-24.04 here: the glibc 2.35 floor only matters for the
+    # shipped Linux binary (release.yml stays on ubuntu-22.04 until
+    # that runner label retires on 2027-04-17; see
+    # docs/RELEASE_CHECKLIST.md). Test-only jobs move first.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Binary assets (icons, font, screenshots, gradle-wrapper.jar,
+      # test fixtures) are stored as UTF-8 *.b64 text; restore the
+      # originals before anything builds. Idempotent + SHA-256
+      # verified; see scripts/decode-assets.py. The python3 probe
+      # falls back to `python` on Windows runners.
+      - name: Decode binary assets (.b64)
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+            python3 scripts/decode-assets.py
+          else
+            python scripts/decode-assets.py
+          fi
+      - name: Install Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libasound2-dev libxkbcommon-dev \
+            libxkbcommon-x11-0 libwayland-dev libx11-dev
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      # CI-only cache. Release/signing workflows deliberately build
+      # without a restored cache so a poisoned PR cache can never
+      # reach a signed artifact.
+      - name: Cache cargo registry and build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ci-linux-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ci-linux-
+      - name: Test
+        run: cargo test --locked
+      - name: Build (release, same profile as shipped binaries)
+        run: cargo build --release --locked
+      # Desktop entry / hicolor icons / metainfo / Flatpak manifest
+      # must agree with APP_ID and the decoder's format list
+      # (stdlib-only checker; icon regeneration itself needs Pillow
+      # and stays a local `scripts/generate-icons.py --check`).
+      - name: Check Linux packaging consistency
+        run: python3 scripts/check-linux-packaging.py
+      # The tarball installer must stage a working launcher entry:
+      # Exec/TryExec name the binary by absolute path, because
+      # ~/.local/bin is not on every distro's desktop-session PATH
+      # and a failing TryExec hides the entry from the launcher.
+      - name: Smoke-test Linux installer (staged install + uninstall)
+        run: |
+          stage="$RUNNER_TEMP/samava-linux-stage"
+          rm -rf "$stage"
+          packaging/linux/install.sh --destdir "$stage" --prefix /usr \
+            --binary target/release/Samava
+          test -x "$stage/usr/bin/Samava"
+          grep -qx 'Exec="/usr/bin/Samava" %F' \
+            "$stage/usr/share/applications/io.github.samyarbahrami.samava.desktop"
+          grep -qx 'TryExec=/usr/bin/Samava' \
+            "$stage/usr/share/applications/io.github.samyarbahrami.samava.desktop"
+          test -f "$stage/usr/share/metainfo/io.github.samyarbahrami.samava.metainfo.xml"
+          test -f "$stage/usr/share/icons/hicolor/512x512/apps/io.github.samyarbahrami.samava.png"
+          packaging/linux/install.sh --destdir "$stage" --prefix /usr \
+            --uninstall
+          test ! -e "$stage/usr/bin/Samava"
+          test ! -e "$stage/usr/share/applications/io.github.samyarbahrami.samava.desktop"
+
+  # cfg(windows)/cfg(target_os = "macos") code (SMTC FFI, media
+  # session) otherwise compiles for the first time at tag time.
+  # Check-only: no GUI test run on hosted Windows/macOS. Both macOS
+  # architectures are checked: release.yml ships separate Apple
+  # Silicon and Intel bundles, and the Intel leg otherwise compiles
+  # for the first time in the release workflow. The deployment
+  # target matches release.yml so cfg/API availability matches the
+  # shipped bundles (macOS 11+).
+  check-desktop:
+    name: cargo check (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15, macos-15-intel]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Binary assets (icons, font, screenshots, gradle-wrapper.jar,
+      # test fixtures) are stored as UTF-8 *.b64 text; restore the
+      # originals before anything builds. Idempotent + SHA-256
+      # verified; see scripts/decode-assets.py. The python3 probe
+      # falls back to `python` on Windows runners.
+      - name: Decode binary assets (.b64)
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+            python3 scripts/decode-assets.py
+          else
+            python scripts/decode-assets.py
+          fi
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+      - name: Cache cargo registry and build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          # matrix.os, not runner.os: the two macOS legs share
+          # runner.os=macOS but must not restore each other's
+          # arm64/x86_64 target directory.
+          key: ci-${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ci-${{ matrix.os }}-
+      - name: Check (all targets, incl. tests and examples)
+        run: cargo check --locked --all-targets
+
+  # The Windows 7/8 legacy build otherwise compiles for the first
+  # time in the release workflow, where a breakage (or a dependency
+  # bump importing a Windows 8/10-only API) would only surface at
+  # tag time. Cross-build both architectures with the pinned
+  # Rust 1.77.2 baseline, run the legacy test logic on the host,
+  # and verify the PE imports stay Windows 7-safe.
+  legacy-windows7-8:
+    name: legacy Windows 7/8 (host tests + x64/x86 build + imports)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Binary assets (icons, font, screenshots, gradle-wrapper.jar,
+      # test fixtures) are stored as UTF-8 *.b64 text; restore the
+      # originals before anything builds. Idempotent + SHA-256
+      # verified; see scripts/decode-assets.py. The python3 probe
+      # falls back to `python` on Windows runners.
+      - name: Decode binary assets (.b64)
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+            python3 scripts/decode-assets.py
+          else
+            python scripts/decode-assets.py
+          fi
+      - name: Install MinGW cross-linkers and Linux system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-mingw-w64-x86-64 gcc-mingw-w64-i686 \
+            libasound2-dev libxkbcommon-dev libxkbcommon-x11-0 \
+            libwayland-dev libx11-dev
+      - name: Install Rust 1.77.2 (last toolchain supporting Windows 7)
+        uses: dtolnay/rust-toolchain@1.77.2
+        with:
+          targets: x86_64-pc-windows-gnu,i686-pc-windows-gnu
+      - name: Cache cargo registry and build
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            legacy/target
+          key: ci-legacy-${{ hashFiles('legacy/Cargo.lock') }}
+          restore-keys: ci-legacy-
+      - name: Test legacy logic on host
+        working-directory: legacy
+        run: cargo test --locked
+      - name: Build legacy x64 and x86
+        working-directory: legacy
+        env:
+          RUSTFLAGS: "-C target-feature=+crt-static"
+        run: |
+          cargo build --release --locked --target x86_64-pc-windows-gnu
+          cargo build --release --locked --target i686-pc-windows-gnu
+      - name: Check Windows 7 imports (x64 and x86)
+        run: |
+          python3 legacy/check-win7-imports.py --arch x64 \
+            legacy/target/x86_64-pc-windows-gnu/release/Samava.exe
+          python3 legacy/check-win7-imports.py --arch x86 \
+            legacy/target/i686-pc-windows-gnu/release/Samava.exe
+
+  # Android likewise only built at tag time before this job. Debug
+  # build is enough to catch Kotlin/resource/manifest breakage; the
+  # release AAB/APK still come from android.yml.
+  android:
+    name: Android assembleDebug + JVM unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Binary assets (icons, font, screenshots, gradle-wrapper.jar,
+      # test fixtures) are stored as UTF-8 *.b64 text; restore the
+      # originals before anything builds. Idempotent + SHA-256
+      # verified; see scripts/decode-assets.py. The python3 probe
+      # falls back to `python` on Windows runners.
+      - name: Decode binary assets (.b64)
+        shell: bash
+        run: |
+          if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then
+            python3 scripts/decode-assets.py
+          else
+            python scripts/decode-assets.py
+          fi
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+          cache-dependency-path: |
+            android/**/*.gradle
+            android/gradle/wrapper/gradle-wrapper.properties
+      - name: Install Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install platform and build-tools
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Build debug APK
+        working-directory: android
+        run: ./gradlew assembleDebug
+      # The pure-logic JVM tests need kotlinc (see
+      # android/run-unit-tests.sh); hosted images usually ship it.
+      # Warn loudly instead of silently skipping if it disappears.
+      - name: JVM unit tests
+        working-directory: android
+        run: |
+          if command -v kotlinc >/dev/null 2>&1; then
+            ./run-unit-tests.sh
+          else
+            echo "::warning::kotlinc not on this runner; Android JVM unit tests were NOT run"
+          fi
