@@ -27,6 +27,17 @@ with the original path, byte count and SHA-256; decoding verifies
 both before writing, and writes atomically (temp file + rename), so a
 corrupt or truncated ``.b64`` fails loudly instead of producing a
 half-written asset.
+
+One exception to "leave the .b64 in place": directories that build
+tools consume wholesale and validate strictly -- Android
+``src/main/res`` and ``src/main/assets`` (AAPT rejects any resource
+file not ending in .xml/.png, so ``ic_launcher.png.b64`` fails
+mergeDebugResources) and macOS ``*.iconset`` folders.  After a
+verified decode, the ``.b64`` source inside those directories is
+removed so the build sees only real assets.  That means running this
+script in a local checkout deletes those tracked ``.b64`` files;
+restore them with ``git checkout -- <path>`` or regenerate one with
+``--encode <original path>``.  Everywhere else the ``.b64`` stays.
 """
 
 import argparse
@@ -135,6 +146,23 @@ def parse_b64(path: Path):
     return header, data
 
 
+def consumed_wholesale(rel: Path) -> bool:
+    """True if build tools ingest this directory whole and strictly.
+
+    Android res/assets (AAPT rejects ``*.png.b64`` resource names) and
+    macOS iconsets must contain only real assets after decoding, so
+    their ``.b64`` sources are removed once verified (see docstring).
+    """
+    parts = rel.parts
+    for i in range(len(parts) - 2):
+        if parts[i:i + 2] == ("src", "main") and parts[i + 2] in (
+            "res",
+            "assets",
+        ):
+            return True
+    return any(part.endswith(".iconset") for part in parts[:-1])
+
+
 def target_for(root: Path, b64_path: Path) -> Path:
     """Original path for a .b64 file, refusing escapes outside root."""
     target = b64_path.with_name(b64_path.name[: -len(".b64")])
@@ -156,6 +184,9 @@ def decode_all(root: Path, check_only: bool) -> int:
     written = unchanged = 0
     total_bytes = 0
     errors = []
+    # .b64 sources in wholesale-consumed dirs, removed only after the
+    # whole run verifies clean (see consumed_wholesale).
+    removable = []
     for b64_path in b64_files:
         rel = b64_path.relative_to(root)
         try:
@@ -171,6 +202,8 @@ def decode_all(root: Path, check_only: bool) -> int:
             errors.append(str(exc))
             continue
         total_bytes += len(data)
+        if not check_only and consumed_wholesale(rel):
+            removable.append(b64_path)
         if target.is_file() and sha256_hex(target.read_bytes()) == sha256_hex(data):
             unchanged += 1
             continue
@@ -193,16 +226,30 @@ def decode_all(root: Path, check_only: bool) -> int:
         print(f"decode-assets: FAILED with {len(errors)} error(s).",
               file=sys.stderr)
         return 1
+    removed = 0
+    for b64_path in removable:
+        try:
+            b64_path.unlink()
+            removed += 1
+            print(f"removed {b64_path.relative_to(root)} "
+                  f"(build tools consume this directory wholesale)")
+        except OSError as exc:
+            print(f"decode-assets: error: cannot remove "
+                  f"{b64_path.relative_to(root)}: {exc}",
+                  file=sys.stderr)
+            return 1
     if not check_only and os.name == "posix":
         for rel in EXECUTABLES:
             script = root / rel
             if script.is_file():
                 script.chmod(script.stat().st_mode | 0o111)
     verb = "verified" if check_only else "decoded"
+    removed_note = f", {removed} .b64 source(s) removed" if removed else ""
     print(
         f"decode-assets: {verb} {len(b64_files)} asset(s), "
         f"{total_bytes} bytes total "
-        f"({written} written, {unchanged} already up to date)."
+        f"({written} written, {unchanged} already up to date"
+        f"{removed_note})."
     )
     return 0
 
