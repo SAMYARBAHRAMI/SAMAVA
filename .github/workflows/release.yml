@@ -34,7 +34,11 @@ jobs:
             artifact: Samava-1.0.0-windows-x64
             archive: Samava-1.0.0-windows-x64.zip
             binary: target/x86_64-pc-windows-msvc/release/Samava.exe
-          - os: macos-15
+          # arm64 cross-compiled on the Intel runner: GitHub's
+          # macos-15 (Apple Silicon) hosted runners repeatedly failed
+          # to be acquired (capacity/internal errors), while
+          # macos-15-intel is reliable and its SDK targets arm64.
+          - os: macos-15-intel
             target: aarch64-apple-darwin
             artifact: Samava-1.0.0-macos-arm64
             archive: Samava-1.0.0-macos-arm64.zip
@@ -109,7 +113,16 @@ jobs:
       - name: Test
         env:
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
-        run: cargo test --release --locked --target ${{ matrix.target }}
+        shell: bash
+        run: |
+          # The arm64 bundle is cross-compiled on an Intel runner, so
+          # its test binaries cannot execute there; compile them only.
+          # The same tests run natively in the Intel/Windows/Linux legs.
+          if [ "${{ matrix.target }}" = "aarch64-apple-darwin" ]; then
+            cargo test --release --locked --target ${{ matrix.target }} --no-run
+          else
+            cargo test --release --locked --target ${{ matrix.target }}
+          fi
       - name: Build
         env:
           RUSTFLAGS: ${{ runner.os == 'Windows' && '-C target-feature=+crt-static' || '' }}
