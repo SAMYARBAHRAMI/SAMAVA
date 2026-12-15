@@ -122,12 +122,13 @@ jobs:
           - os: windows-latest
             label: windows-latest
             target: x86_64-pc-windows-msvc
-          - os: macos-15-intel
-            label: macos-15-intel
+          # One macOS job only: hosted macOS capacity is scarce, so
+          # do not queue two Intel jobs in parallel. This leg runs
+          # the native x86_64 tests, then compile-checks arm64 tests
+          # sequentially on the same runner (see Test step below).
+          - os: macos-26-intel
+            label: macos-26-intel
             target: x86_64-apple-darwin
-          - os: macos-15-intel
-            label: macos-arm64-cross
-            target: aarch64-apple-darwin
     steps:
       - uses: actions/checkout@v7
         with:
@@ -148,7 +149,7 @@ jobs:
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: ${{ matrix.target }}${{ matrix.os == 'macos-26-intel' && ',aarch64-apple-darwin' || '' }}
       - name: Cache cargo registry and build
         uses: actions/cache@v6
         with:
@@ -167,10 +168,9 @@ jobs:
       - name: Test (native; arm64 compile-only)
         shell: bash
         run: |
-          if [ "${{ matrix.target }}" = "aarch64-apple-darwin" ]; then
-            cargo test --locked --target ${{ matrix.target }} --no-run
-          else
-            cargo test --locked --target ${{ matrix.target }}
+          cargo test --locked --target ${{ matrix.target }}
+          if [ "${{ matrix.os }}" = "macos-26-intel" ]; then
+            cargo test --locked --target aarch64-apple-darwin --no-run
           fi
 
   # The Windows 7/8 legacy build otherwise compiles for the first
