@@ -254,7 +254,11 @@ pub fn normalize_path(path: &std::path::Path) -> std::path::PathBuf {
                 let can_pop = matches!(out.components().next_back(), Some(Component::Normal(_)));
                 if can_pop {
                     out.pop();
-                } else if !path.is_absolute() {
+                } else if !path.has_root() {
+                    // has_root, not is_absolute: a Windows rooted
+                    // path without a drive (`\temp`) is not
+                    // absolute, but `..` at its root still cannot
+                    // climb anywhere and must be dropped.
                     out.push("..");
                 }
             }
@@ -1890,6 +1894,16 @@ mod tests {
             PathBuf::from("../../a.mp3")
         );
         assert_eq!(normalize_path(Path::new("")), PathBuf::new());
+        // `..` at a root cannot climb: dropped on every platform,
+        // including Windows rooted-but-driveless spellings.
+        assert_eq!(
+            normalize_path(Path::new("/../a.mp3")),
+            PathBuf::from("/a.mp3")
+        );
+        assert_eq!(
+            normalize_path(Path::new("/a/../../b.mp3")),
+            PathBuf::from("/b.mp3")
+        );
         // Same file via two spellings in one playlist collapses to one.
         let settings = parse_settings(
             r#"{"playlists":[{"id":"p","name":"P","tracks":[
@@ -2876,7 +2890,14 @@ mod tests {
             .iter()
             .map(|track| track.path.to_str().unwrap_or_default())
             .collect();
-        assert_eq!(paths, ["/m/a.mp3 ", "/m/b.mp3", " song.mp3"]);
+        assert_eq!(paths[0], "/m/a.mp3 ");
+        // Path comparison, not string: normalization rebuilds the
+        // spelling with the host separator (`\m\b.mp3` on Windows).
+        assert_eq!(
+            std::path::Path::new(paths[1]),
+            std::path::Path::new("/m/b.mp3")
+        );
+        assert_eq!(paths[2], " song.mp3");
         assert_eq!(settings.favorites[0].to_str(), Some("/m/a.mp3 "));
     }
 

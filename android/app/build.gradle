@@ -16,6 +16,9 @@ if (keystorePropsFile.exists()) {
 android {
     namespace "io.github.samyarbahrami.samava"
     compileSdk 35
+    // Pin to the version CI installs via sdkmanager; AGP's default
+    // (34.0.0) is not guaranteed present on the runner image.
+    buildToolsVersion "35.0.0"
 
     defaultConfig {
         applicationId "io.github.samyarbahrami.samava"

@@ -186,27 +186,21 @@ fn runtime_dir_is_private(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Effective uid without a libc dependency: `/proc/self/status`
-/// on Linux, else the owner of `$HOME` (the runtime dir is only
-/// ever trusted on Linux in practice; elsewhere this is a
-/// conservative cross-check and any doubt falls back to the
-/// config directory).
+/// Effective uid without a libc dependency: `geteuid` is POSIX
+/// (Linux, macOS, *BSD) and never fails. The previous
+/// /proc/self/status (Linux) + $HOME-owner (elsewhere) fallback
+/// could disagree with the temp/runtime directory owner on macOS
+/// (HOME unset, or owned by a different account than the one
+/// running the process), which made every claim fail open there.
 #[cfg(unix)]
 fn current_uid() -> Option<u32> {
-    use std::os::unix::fs::MetadataExt;
-    #[cfg(target_os = "linux")]
-    {
-        if let Ok(status) = std::fs::read_to_string("/proc/self/status") {
-            for line in status.lines() {
-                if let Some(rest) = line.strip_prefix("Uid:") {
-                    // real, effective, saved, fs — effective is 2nd.
-                    return rest.split_whitespace().nth(1)?.parse().ok();
-                }
-            }
-        }
+    extern "C" {
+        fn geteuid() -> u32;
     }
-    let home = std::env::var_os("HOME")?;
-    std::fs::metadata(home).ok().map(|meta| meta.uid())
+    // SAFETY: geteuid takes no arguments, touches no memory and
+    // cannot fail (POSIX); the symbol is in libSystem/libc, which
+    // every Unix binary already links.
+    Some(unsafe { geteuid() })
 }
 
 /// One instance per graphical session, not just per user: a launch
