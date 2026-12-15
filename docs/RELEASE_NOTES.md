@@ -173,13 +173,39 @@ features. If you'd like to support its development, you can optionally
 donate at **https://daramet.com/SAMYARBAHRAMI** (also via the Donate
 chip in the app). Thank you!
 
-#### Ethereum (ETH)
+---
 
-You can also support Samava with Ethereum (ETH) at this address:
+#### Cryptocurrency donations
+
+You can also support Samava with cryptocurrency. Please send only the
+named coin to its matching address, and double-check the address before
+sending.
+
+**Bitcoin (BTC)**
+
+```text
+bc1qu7jh27rp0hpt998v88zesaqznydm7aekk9pk6g
+```
+
+**Ethereum (ETH)**
 
 ```text
 0xd9De3DBa3bDE95d5dedeAE74aa47d3E78Be3F237
 ```
+
+**Solana (SOL)**
+
+```text
+5ELcoSxhVkgmA914McA5vjJYrk5WoLi8avxBHnTCgFvh
+```
+
+**Tron (TRX)**
+
+```text
+TQhhSVtMGNDKhuqSovnoF9K8ANCAWaGwDW
+```
+
+---
 
 License: MIT. Owner/source: Samyar Bahrami —
 https://github.com/SAMYARBAHRAMI ·
@@ -336,13 +362,38 @@ Repository: https://github.com/SAMYARBAHRAMI/SAMAVA
 **https://daramet.com/SAMYARBAHRAMI** (از دکمه «حمایت مالی» داخل
 برنامه هم می‌شود). ممنون!
 
-#### اتریوم (ETH)
+---
 
-همچنین می‌توانید با اتریوم (ETH) از ساماوا حمایت کنید؛ آدرس:
+#### دونیت با رمز ارز
+
+همچنین می‌توانید با رمز ارز از ساماوا حمایت کنید. لطفاً هر ارز را فقط
+به آدرس مخصوص خودش بفرستید و پیش از ارسال، آدرس را دوباره بررسی کنید.
+
+**بیت‌کوین (BTC)**
+
+```text
+bc1qu7jh27rp0hpt998v88zesaqznydm7aekk9pk6g
+```
+
+**اتریوم (ETH)**
 
 ```text
 0xd9De3DBa3bDE95d5dedeAE74aa47d3E78Be3F237
 ```
+
+**سولانا (SOL)**
+
+```text
+5ELcoSxhVkgmA914McA5vjJYrk5WoLi8avxBHnTCgFvh
+```
+
+**ترون (TRX)**
+
+```text
+TQhhSVtMGNDKhuqSovnoF9K8ANCAWaGwDW
+```
+
+---
 
 مجوز: MIT. مالک/منبع: سامیار بهرامی — https://github.com/SAMYARBAHRAMI ·
 مخزن: https://github.com/SAMYARBAHRAMI/SAMAVA
