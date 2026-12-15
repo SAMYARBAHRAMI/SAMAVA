@@ -87,7 +87,7 @@ jobs:
           SAMAVA_KEYSTORE_PASSWORD: ${{ secrets.SAMAVA_KEYSTORE_PASSWORD }}
           SAMAVA_KEY_ALIAS: ${{ secrets.SAMAVA_KEY_ALIAS }}
           SAMAVA_KEY_PASSWORD: ${{ secrets.SAMAVA_KEY_PASSWORD }}
-        run: ./gradlew bundleRelease assembleRelease
+        run: ./gradlew bundleRelease assembleRelease --stacktrace
       - name: Stage artifacts with release names
         run: |
           mkdir -p dist
@@ -110,7 +110,7 @@ jobs:
           "$BT/apksigner" verify --verbose dist/Samava-1.0.0-android-universal.apk
           "$BT/aapt2" dump badging dist/Samava-1.0.0-android-universal.apk > /tmp/badging.txt
           grep -q "package: name='io.github.samyarbahrami.samava' versionCode='10000' versionName='1.0.0'" /tmp/badging.txt
-          grep -q "sdkVersion:'24'" /tmp/badging.txt
+          grep -q "minSdkVersion:'24'" /tmp/badging.txt
           test -s dist/Samava-1.0.0-android.aab
           "$BT/apksigner" verify --print-certs \
             dist/Samava-1.0.0-android-universal.apk > /tmp/apk-certs.txt
