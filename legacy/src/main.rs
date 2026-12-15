@@ -9,7 +9,7 @@
 //! eframe/egui 0.27, rodio 0.20 and Rust 1.77 (see the `legacy:`
 //! comments at each adaptation). Keep the two in sync otherwise.
 
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(not(debug_assertions), not(test)), windows_subsystem = "windows")]
 
 /// Counting allocator for the (ignored) 10k-library RAM measurement
 /// test: tracks live requested heap bytes so the path-interning win
@@ -10616,12 +10616,15 @@ mod main_tests {
         std::fs::write(dir.join(".Trash-1000/deleted.mp3"), b"x").expect("trashed");
         std::fs::write(dir.join("._song.mp3"), b"x").expect("appledouble");
         std::fs::write(dir.join(".hidden.mp3"), b"x").expect("hidden");
-        // A hidden name that is not valid UTF-8 prunes too.
+        // A hidden name that is not valid UTF-8 prunes too, where
+        // the filesystem allows creating one (Linux yes; macOS
+        // APFS rejects non-UTF-8 names with EILSEQ, so creation
+        // failure there just skips this sub-case).
         #[cfg(unix)]
         {
             use std::os::unix::ffi::OsStrExt;
             let name = std::ffi::OsStr::from_bytes(b".\xffhidden.mp3");
-            std::fs::write(dir.join(name), b"x").expect("non-utf8 hidden");
+            let _ = std::fs::write(dir.join(name), b"x");
         }
         let found: Vec<String> = walk_import_dir(&dir)
             .filter(|e| e.file_type().is_file())
