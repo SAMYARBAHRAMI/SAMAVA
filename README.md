@@ -213,6 +213,14 @@ makes your music sound better and you'd like to support its development,
 you can optionally donate here: **https://daramet.com/SAMYARBAHRAMI**
 (also via the Donate chip in the app). Thank you!
 
+#### Ethereum (ETH)
+
+You can also support Samava with Ethereum (ETH) at this address:
+
+```text
+0xd9De3DBa3bDE95d5dedeAE74aa47d3E78Be3F237
+```
+
 **Telegram channel:** [@SAMYAR_CHANNEL_S](https://t.me/SAMYAR_CHANNEL_S)
 
 ---
@@ -426,6 +434,14 @@ Developer ID/نوتارایز مک) در [`docs/SIGNING.md`](docs/SIGNING.md) آ
 توسعه‌اش حمایت کنید، می‌توانید به‌صورت اختیاری اینجا دونیت کنید:
 **https://daramet.com/SAMYARBAHRAMI** (از دکمه «حمایت مالی» داخل برنامه
 هم می‌شود). ممنون!
+
+#### اتریوم (ETH)
+
+همچنین می‌توانید با اتریوم (ETH) از ساماوا حمایت کنید؛ آدرس:
+
+```text
+0xd9De3DBa3bDE95d5dedeAE74aa47d3E78Be3F237
+```
 
 **کانال تلگرام:** [@SAMYAR_CHANNEL_S](https://t.me/SAMYAR_CHANNEL_S)
 
