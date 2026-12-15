@@ -27,6 +27,7 @@ jobs:
       MACOSX_DEPLOYMENT_TARGET: "11.0"
     strategy:
       fail-fast: false
+      max-parallel: 1
       matrix:
         include:
           - os: windows-latest
@@ -38,12 +39,12 @@ jobs:
           # macos-15 (Apple Silicon) hosted runners repeatedly failed
           # to be acquired (capacity/internal errors), while
           # macos-15-intel is reliable and its SDK targets arm64.
-          - os: macos-15-intel
+          - os: macos-26-intel
             target: aarch64-apple-darwin
             artifact: Samava-1.0.0-macos-arm64
             archive: Samava-1.0.0-macos-arm64.zip
             binary: target/aarch64-apple-darwin/release/Samava
-          - os: macos-15-intel
+          - os: macos-26-intel
             target: x86_64-apple-darwin
             artifact: Samava-1.0.0-macos-x64
             archive: Samava-1.0.0-macos-x64.zip
