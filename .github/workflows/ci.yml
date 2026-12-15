@@ -161,8 +161,17 @@ jobs:
           # must not restore each other's arm64/x86_64 target directory.
           key: ci-${{ matrix.label }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: ci-${{ matrix.label }}-
-      - name: Check (all targets, incl. tests and examples)
-        run: cargo check --locked --all-targets --target ${{ matrix.target }}
+      # Run the test suite natively on Windows/macOS Intel (headless);
+      # check-only let platform test failures reach the release
+      # workflow. arm64 is cross-compiled, so compile tests only.
+      - name: Test (native; arm64 compile-only)
+        shell: bash
+        run: |
+          if [ "${{ matrix.target }}" = "aarch64-apple-darwin" ]; then
+            cargo test --locked --target ${{ matrix.target }} --no-run
+          else
+            cargo test --locked --target ${{ matrix.target }}
+          fi
 
   # The Windows 7/8 legacy build otherwise compiles for the first
   # time in the release workflow, where a breakage (or a dependency
