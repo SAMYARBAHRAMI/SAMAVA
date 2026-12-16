@@ -15,6 +15,25 @@
 
 ---
 
+## Screenshots — اسکرین‌شات‌ها
+
+**Desktop (Windows / macOS / Linux) — نسخه دسکتاپ**
+
+![Samava desktop — music library and Now Playing](docs/screenshots/samava-desktop.svg)
+
+![Samava desktop Sound Studio with Auto EQ](docs/screenshots/samava-desktop-sound-studio.svg)
+
+![Samava desktop in Persian — محیط فارسی نسخه دسکتاپ](docs/screenshots/samava-desktop-fa.svg)
+
+**Android — نسخه اندروید**
+
+<p align="center">
+  <img src="docs/screenshots/samava-android.svg" width="300" alt="Samava on Android — library and Now Playing">
+  <img src="docs/screenshots/samava-android-sound-studio.svg" width="300" alt="Samava on Android — Sound Studio with Auto EQ">
+</p>
+
+---
+
 ## English
 
 ### What is Samava?
